@@ -77,6 +77,11 @@ constexpr psyqo::Color YELLOW = {{.r = 255, .g = 255, .b = 0}};
 constexpr psyqo::Color BLUE = {{.r = 96, .g = 200, .b = 255}};
 constexpr psyqo::Color TEXT = {{.r = 200, .g = 200, .b = 200}};
 
+// The practice maze: SELECT starts a game from this generator state instead
+// of one stirred by the clock, so it is the same maze, the same start and the
+// same lion every time, and can be learnt.
+constexpr uint32_t PRACTICE_RNG = 0x2029;
+
 class Daedalus final : public psyqo::Application {
     void prepare() override;
     void createScene() override;
@@ -140,7 +145,7 @@ class MazeScene final : public psyqo::Scene {
         m_vram.end();
     }
     int gameRand(int range) { return daedalus::xorshift(m_gameRng) % (range + 1); }
-    void newGame(bool demo);
+    void newGame(bool demo, bool practice = false);
     bool evalGame(int dir);
     void gameOver(bool won);
     void demoStep();
@@ -151,6 +156,7 @@ class MazeScene final : public psyqo::Scene {
     int m_px = 0, m_py = 0, m_lx = 0, m_ly = 0;
     int m_pending = -1;
     bool m_startPressed = false;
+    bool m_selectPressed = false;
     bool m_anyPressed = false;
     bool m_won = false;
     bool m_demo = false;
@@ -236,6 +242,9 @@ void MazeScene::start(StartReason reason) {
             case psyqo::SimplePad::Cross:
                 m_startPressed = true;
                 break;
+            case psyqo::SimplePad::Select:
+                m_selectPressed = true;
+                break;
             case psyqo::SimplePad::Left:
                 m_pending = daedalus::LEFT;
                 break;
@@ -254,14 +263,19 @@ void MazeScene::start(StartReason reason) {
     });
 }
 
-void MazeScene::newGame(bool demo) {
+void MazeScene::newGame(bool demo, bool practice) {
     m_demo = demo;
-    m_gameRng ^= app.gpu().now() | 1;
+    if (practice) {
+        m_gameRng = PRACTICE_RNG;
+    } else {
+        m_gameRng ^= app.gpu().now() | 1;
+    }
     daedalus::xorshift(m_gameRng);
     m_seed = daedalus::xorshift(m_gameRng) | 1;
     drawMaze(true);
     // Everything the game knows about this maze, read back from VRAM.
-    ramsyscall_printf("DAEDALUS seed=%08x edges=%08x %s\n", m_seed, m_maze.edgeHash(), demo ? "demo" : "game");
+    ramsyscall_printf("DAEDALUS seed=%08x edges=%08x %s\n", m_seed, m_maze.edgeHash(),
+                      demo ? "demo" : practice ? "practice" : "game");
     do {
         m_px = gameRand(GW - 1);
         m_py = gameRand(GH - 1);
@@ -365,7 +379,8 @@ void MazeScene::render() {
         font.print(gpu, "not see a wall until you touch it.", {{.x = 16, .y = 128}}, TEXT);
         font.print(gpu, "Reach the ladder before he", {{.x = 16, .y = 144}}, TEXT);
         font.print(gpu, "reaches you.", {{.x = 16, .y = 160}}, TEXT);
-        font.print(gpu, "Press START", {{.x = 116, .y = 200}}, BLUE);
+        font.print(gpu, "Press START", {{.x = 116, .y = 192}}, BLUE);
+        font.print(gpu, "SELECT: practice maze", {{.x = 76, .y = 208}}, TEXT);
         return;
     }
 
@@ -417,8 +432,10 @@ void MazeScene::frame() {
     auto &gpu = app.gpu();
     uint32_t now = gpu.now();
     bool start = m_startPressed;
+    bool select = m_selectPressed;
     bool any = m_anyPressed;
     m_startPressed = false;
+    m_selectPressed = false;
     m_anyPressed = false;
     if (any) m_idleSince = now;
 
@@ -436,6 +453,8 @@ void MazeScene::frame() {
             m_pending = -1;
             if (start) {
                 newGame(false);
+            } else if (select) {
+                newGame(false, true);
             } else if (now - m_idleSince >= 8'000'000) {
                 newGame(true);
             }
@@ -450,6 +469,8 @@ void MazeScene::frame() {
                 }
             } else if (start) {
                 newGame(false);
+            } else if (select) {
+                newGame(false, true);
             } else if (now - m_idleSince >= 30'000'000) {
                 m_state = TITLE;
                 m_idleSince = now;
