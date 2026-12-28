@@ -4,3 +4,4 @@
 *.map
 *.ps-exe
 build.log
+.cache/

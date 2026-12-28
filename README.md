@@ -9,3 +9,7 @@ Here too the maze only exists in VRAM. The generator draws it into an off-screen
 D-pad moves, START begins a game. Left alone on the title screen it plays a demo with a right-hand-on-the-glass player. Each maze prints `DAEDALUS seed=... edges=...` to the TTY; `test/maze-test.cpp` builds on the host, checks the maze against the remake's grid version over 20000 seeds, and `maze-test <seed>` prints the edge hash a run should report.
 
 Build with `make` after `git submodule update --init --recursive`; it needs a mipsel-none-elf toolchain, see [nugget](https://github.com/pcsx-redux/nugget).
+
+clangd works without setting anything up: `compile_flags.txt` and `.clangd` have the flags. It needs the submodules,
+`mipsel-none-elf-g++` on `PATH` (a link to `mipsel-linux-gnu-g++` with that name will do),
+and an editor that passes `--query-driver=**/mipsel-*-g*` to clangd, as `.vscode/` does.
