@@ -5,7 +5,7 @@
 #include <cstring>
 #include <vector>
 
-#include "../maze.hh"
+#include "maze.hh"
 
 using namespace daedalus;
 
