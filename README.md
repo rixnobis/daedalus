@@ -6,7 +6,7 @@ The original was a BASICA game that kept the maze in text VRAM, hidden black on 
 
 Here too the maze only exists in VRAM. The generator draws it into an off-screen area, and both the player and the lion test walls by reading single pixels back with GP0(C0h). A wall is any pixel with the mask bit set: hidden walls are 0x8000, black like the floor. Each frame shows that area as a 16-bit texture, so there is no grid in RAM at all.
 
-D-pad moves, START begins a game. Left alone on the title screen it plays a demo with a right-hand-on-the-glass player. Each maze prints `DAEDALUS seed=... edges=...` to the TTY; `test/maze-test.cpp` builds on the host, checks the maze against the remake's grid version over 20000 seeds, and `maze-test <seed>` prints the edge hash a run should report.
+D-pad moves, START begins a game. Left alone on the title screen it plays a demo with a right-hand-on-the-glass player. Each maze prints `DAEDALUS seed=... edges=...` to the TTY; `test/maze-test.cpp` builds on the host with `g++ -std=c++20 -I. test/maze-test.cpp -o maze-test`, checks the maze against the remake's grid version over 20000 seeds, and `maze-test <seed>` prints the edge hash a run should report.
 
 Build with `make` after `git submodule update --init --recursive`; it needs a mipsel-none-elf toolchain, see [nugget](https://github.com/pcsx-redux/nugget).
 
